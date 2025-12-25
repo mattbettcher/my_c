@@ -18,6 +18,10 @@ enum TT : u8 {
     Semicolon = ';',
     Tilde = '~',
     Minus = '-',
+    Plus = '+',
+    Asterisk = '*',
+    Slash = '/',
+    Percent = '%',
 };
 
 struct Token {

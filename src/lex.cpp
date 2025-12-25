@@ -47,7 +47,9 @@ inline void symbol()
 {
     char* start = pos;
     switch (*pos++) {
-        case '(': case ')': case '{': case '}': case ';': case '~': break;
+        case '(': case ')': case '{': case '}': case ';': case '~': 
+        case '+': case '*': case '/': case '%':
+            break;
         case '-': {
             if (*pos == '-') {
                 pos++;
