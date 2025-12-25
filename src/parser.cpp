@@ -3,6 +3,25 @@
 
 u32 cur = 0;
 
+bool is_bin_op(TT t)
+{
+    switch (t) {
+        case TT::Plus: case TT::Minus: case TT::Asterisk: case TT::Slash:
+        case TT::Percent:
+            return true;
+        default: return false;
+    }
+}
+
+u16 precedence(TT t)
+{
+    switch (t) {
+        case TT::Plus: case TT::Minus: return 45;
+        case TT::Asterisk: case TT::Slash: case TT::Percent: return 50;
+        default: return 0;
+    }
+}
+
 void expect(const char* tok)
 {
     if (!strncmp(toks[cur].start, tok, strlen(tok))) {
@@ -50,40 +69,53 @@ u32 identifier()
     return id;
 }
 
-Expr* parse_unary(Ast* ast)
-{
-    TT op = toks[cur++].type;
-    Expr* e = parse_expr(ast);
-    return ast->exprs.push(Expr { 
-        .type = Expr::Type::Unary, 
-        .unary = { .op = op, .expr = e }
-    });
-}
- 
-Expr* parse_expr(Ast* ast)
+Expr* parse_factor(Ast* ast)
 {
     switch (toks[cur].type) {
-        case TT::Minus: case TT::Tilde:
-            return parse_unary(ast);
-        case TT::OpenParen: {
-            expect(TT::OpenParen);
-            Expr* e = parse_expr(ast);
-            expect(TT::CloseParen);
-            return e;
-        }
         case TT::Number:
             return ast->exprs.push(Expr { .c = { .value = process_int_token() }});
-        default:
-            printf("Not supported!");
+        case TT::Tilde: case TT::Minus: {
+            TT op = toks[cur++].type;
+            Expr* inner = parse_factor(ast);
+            return ast->exprs.push(Expr { 
+                .type = Expr::Type::Unary, 
+                .unary = { .op = op, .expr = inner }
+            });
+        }
+        case TT::OpenParen: {
+            expect(TT::OpenParen);
+            Expr* inner = parse_expr(ast, 0);
+            expect(TT::CloseParen);
+            return inner;
+        }
+        default: {
+            printf("Error: expected atom, found %.*s", toks[cur].len, toks[cur].start);
             exit(1);
+        }
     }
+}
+
+Expr* parse_expr(Ast* ast, u16 min_prec) 
+{
+    Expr* lhs = parse_factor(ast);
+    TT next_tt = toks[cur].type;
+    while (is_bin_op(next_tt) && precedence(next_tt) >= min_prec) {
+        TT op = toks[cur++].type;
+        Expr* rhs = parse_expr(ast, precedence(next_tt) + 1);
+        lhs = ast->exprs.push(Expr { 
+                .type = Expr::Type::Binary, 
+                .bin = { .op = op, .lhs = lhs, .rhs = rhs }
+            });
+        next_tt = toks[cur].type;
+    }
+    return lhs;
 }
 
 Stmt* parse_statement(Ast* ast)
 {
     // only return for now!
     expect(TT::Return);
-    Expr* expr = parse_expr(ast);
+    Expr* expr = parse_expr(ast, 0);
     expect(TT::Semicolon);
     return ast->stmts.push(Stmt { .type = Stmt::Type::Return, .ret = expr });
 }

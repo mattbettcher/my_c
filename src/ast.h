@@ -40,6 +40,7 @@ struct Expr {
         Const,
         Paren,
         Unary,
+        Binary,
     };
 
     Type type;
@@ -51,6 +52,12 @@ struct Expr {
             TT op;
             Expr* expr;
         } unary;
+
+        struct {
+            TT op;
+            Expr* lhs;
+            Expr* rhs;
+        } bin;
     };
 };
 
